@@ -8,7 +8,7 @@ Port of **Xiaomi HyperOS 4 (Android 17, SDK 37)** onto the **CMF Phone 1** (`Tet
 |---|---|---|---|
 | `system_a` | **S2** | `1,038,512,128` | `cd5d15c5232267daaa9a2ffa1687de4c728498f1f995d31258b1fc9c3d6e233d` |
 | `system_ext_a` | **FOD4** | `1,147,564,032` | `c6ebefc0431159cac4670c9824a4f2521672e373b4bb9607234e43e8d973afe3` |
-| `product_a` | **Gate 6.6** | `3,717,406,720` | `e390c889102aeab68cd5126a5e448097766f7695a84383286ac5ebb9c2f1f077` |
+| `product_a` | **Gate 6.7** | `3,732,733,952` | `1129abda142eabe6b05d2aba029f7db83ca0a86ef5db223fbd8dd135c975d280` |
 
 ## Key Working Features
 - **Under-Display Optical Fingerprint (`FOD2–FOD4`)**: Enrollment, unlock, `0.82f` dark dim overlay behind `NTFingerprintDimLayer` white spot (Global HBM panel), and direct black-screen/ring unlock via `scanCode=249` hook in `WindowRootView.dispatchKeyEvent()`.
