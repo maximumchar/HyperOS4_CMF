@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hosfx_bg">#000000</color>
+    <color name="hosfx_card">#1C1C1E</color>
+    <color name="hosfx_divider">#2C2C2E</color>
+    <color name="hosfx_text_primary">#F5F5F7</color>
+    <color name="hosfx_text_secondary">#98989F</color>
+    <color name="hosfx_section_title">#8E8E93</color>
+    <color name="hosfx_accent">#3B9EFF</color>
+    <color name="hosfx_accent_soft">#162B44</color>
+    <color name="hosfx_warn_bg">#3A1E15</color>
+    <color name="hosfx_warn_text">#FF8A65</color>
+    <color name="hosfx_btn_secondary_bg">#2C2C2E</color>
+    <color name="hosfx_btn_secondary_text">#F5F5F7</color>
+
+    <style name="HosfxTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/hosfx_bg</item>
+        <item name="android:statusBarColor">@color/hosfx_bg</item>
+        <item name="android:navigationBarColor">@color/hosfx_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">@color/hosfx_accent</item>
+    </style>
+</resources>

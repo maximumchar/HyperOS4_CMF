@@ -1,0 +1,24 @@
+# Hosfx unrooted feature-switch init (Gate 7)
+# Runs in post-fs-data (after load_persist_props, before zygote).
+
+on post-fs-data
+    mkdir /metadata/hosfx 0770 root system
+    restorecon_recursive /metadata/hosfx
+    exec_start hosfx_apply
+    start hosfx_watchdog
+
+service hosfx_apply /system/bin/sh /system_ext/bin/hosfx_apply.sh
+    class core
+    user root
+    group root system
+    seclabel u:r:hosfx_helper:s0
+    oneshot
+    disabled
+
+service hosfx_watchdog /system/bin/sh /system_ext/bin/hosfx_watchdog.sh
+    class late_start
+    user root
+    group root system
+    seclabel u:r:hosfx_helper:s0
+    oneshot
+    disabled

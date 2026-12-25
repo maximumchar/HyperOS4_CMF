@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hosfx Features</string>
+    <string name="settings_tile_title">CMF HyperOS Features</string>
+    <string name="settings_tile_summary">Visuals, HDR, performance &amp; safe mode</string>
+
+    <color name="hosfx_bg">#F7F7F7</color>
+    <color name="hosfx_card">#FFFFFF</color>
+    <color name="hosfx_divider">#E8E8EC</color>
+    <color name="hosfx_text_primary">#111114</color>
+    <color name="hosfx_text_secondary">#6B6B73</color>
+    <color name="hosfx_section_title">#787880</color>
+    <color name="hosfx_accent">#0D84FF</color>
+    <color name="hosfx_accent_soft">#E6F2FF</color>
+    <color name="hosfx_warn_bg">#FFF2EC</color>
+    <color name="hosfx_warn_text">#C8421B</color>
+    <color name="hosfx_btn_secondary_bg">#EDEDEF</color>
+    <color name="hosfx_btn_secondary_text">#1C1C1E</color>
+
+    <style name="HosfxTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/hosfx_bg</item>
+        <item name="android:statusBarColor">@color/hosfx_bg</item>
+        <item name="android:navigationBarColor">@color/hosfx_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">@color/hosfx_accent</item>
+    </style>
+</resources>
