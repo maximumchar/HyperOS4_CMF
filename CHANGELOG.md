@@ -12,7 +12,8 @@
   - **`#5` `media/bootanimation.zip` (`250 KB`, `1220×2656` Xiaomi flagship):** Closer aspect ratio to CMF Phone 1's `1080×2400` than `RedmiPOCO` `1220×2712`. **Added.** *(Original backed up inside `/work/bootanimation_malachite_orig.zip`.)*
   - **`#2` `data-app/MIUIBestPhotos` (`48.1 MB`, `com.xiaomi.bestphotos`):** **Skipped** — actually China's Baidu Maps photo-spot finder (**`找机位` / `FindSpot`**), bundling `libBaiduMapSDK_base_v8_2_0.so`, `libBaiduMapSDK_map_for_bikenavi_v8_2_0.so`, `liblocSDK8b.so`, and China Mobile/Unicom/eSurfing agreements (`1,869` CJK runs).
 - **Output:** `out/gate7_2/product.img` (`3,767,840,768 B`, SHA-256 `1a107f00f9eba362410521516b51549eb824a7a73f0dad7a091f3234dcab16a9`, UUID `e45d524d-04c1-5107-a7ae-e12778c65c03`). `MISS_PR=0`, `fsck.erofs` OK. **Flash:** `out/gate7_2/flash_g72.sh`; **Rollback:** `out/gate7_2/rollback_g71.sh` (`out/gate7_1/product.img`, `93eb79d3...`).
-- **Status:** Waiting on USB reconnect (`adb devices` & `fastboot devices` currently empty) to flash & verify live.
+- **To-Do (next session):** Gate 7.3 — rebuild `system_ext.img` with bumped `mkfs.erofs -T 1230768001` so `PackageManager` rescans `Hosfx.apk` v2.0 and auto-grants `WRITE_SECURE_SETTINGS` (unlocks all 6 `secure:`/`global:` Instant toggles); optionally commit clean `work/hosfx/` source (no `keys/`/`build/`/`selinux_ref/`) to GitHub.
+- **Status:** Flashing Gate 7.2 now (`task-955`).
 
 ### `2026-12-26 04:01` — Gate 7 (`Hosfx` v1) & Gate 7.1 (`Hosfx` v2.0 + Screen Recorder / MediaEditor / DeskClock Fixed) — PASSED & LIVE
 - **Gate 7.0 (`out/gate7_hosfx/system_ext.img`, `1,147,600,896 B`, SHA-256 `e631cfd1332b96c874db00d9f952560c48d8c0db2d383370c6a4d4ab941dd857`, UUID `b68de265-7e33-5881-9fde-a5258f9e82b3`) — PARTIAL (`hosfx_app` NPE):**
