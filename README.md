@@ -7,8 +7,8 @@ Port of **Xiaomi HyperOS 4 (Android 17, SDK 37)** onto the **CMF Phone 1** (`Tet
 | Partition | Build | Size (bytes) | SHA-256 |
 |---|---|---|---|
 | `system_a` | **S2** | `1,038,512,128` | `cd5d15c5232267daaa9a2ffa1687de4c728498f1f995d31258b1fc9c3d6e233d` |
-| `system_ext_a` | **FOD4** | `1,147,564,032` | `c6ebefc0431159cac4670c9824a4f2521672e373b4bb9607234e43e8d973afe3` |
-| `product_a` | **Gate 6.7** | `3,732,733,952` | `1129abda142eabe6b05d2aba029f7db83ca0a86ef5db223fbd8dd135c975d280` |
+| `system_ext_a` | **Gate 7.1** (`Hosfx` v2.0 + `FOD4`) | `1,147,604,992` | `2529967cad56f9895803232b631f874f29a734109fa26b2951bffb587b6d95cc` |
+| `product_a` | **Gate 7.1** (System-app promos + Gate 6.7) | `3,732,733,952` | `93eb79d39c7675f5fc1384b22016fb04878f1619b21169ab28e2ea249dbaabd7` |
 
 ## Key Working Features
 - **Under-Display Optical Fingerprint (`FOD2–FOD4`)**: Enrollment, unlock, `0.82f` dark dim overlay behind `NTFingerprintDimLayer` white spot (Global HBM panel), and direct black-screen/ring unlock via `scanCode=249` hook in `WindowRootView.dispatchKeyEvent()`.
