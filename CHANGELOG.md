@@ -6,6 +6,12 @@
 
 > **UNSKIPPABLE RULE:** Every single build tried, what worked, what did NOT work, root causes, SHA-256s, and next steps are recorded below immediately after every action.
 
+### `2026-12-26 21:38` — Gate 7.16 (`system_ext_a` `6c0a40a4...`, `product_a` `537a15c5...`): Restored Global Theme Manager (`3.4.1.34-global`) & Matching `Settings.apk`
+- **Root cause:** `com.xiaomi.discover` auto-updated CN `MIUIThemeManager` (`11.6.0.0`, `vc=11600`) in `/data/app/` with Global **`2.15.5.46-global`** (`vc=2150546 > 11600`), breaking `PersonalizeActivity`.
+- **Fix:** Restored `product/app/MIUIThemeManagerGlobal/MIUIThemeManagerGlobal.apk` (`3.4.1.34-global`, **`vc=3040134 > 2150546`**, `u:object_r:system_file:s0`) and removed CN `MIUIThemeManager`; restored `/work/backups_pers/Settings.apk.bak` (points back to `WallpaperSettingsActivity`, keeps `Hosfx` `AudioEffectsActivity` & all 6 `META-INF/services/*`), re-signed with `cmf_port2.p12` (`[f01b83cb]`, caught older `8e57cdf8...` key before flashing), `Stored 0%` on `.dex`/`resources.arsc`.
+- **Verified:** `SYSTEM_EXT_MISSING_XATTRS: 0`, `PRODUCT_MISSING_XATTRS: 0`, `fsck.erofs --xattrs` OK, `Xattr size: 16`. Flashed `system_ext_a` (`26.780s`) + `product_a` (`90.848s`). Rollback: `out/gate7_16_global_tm/rollback_g715.sh`.
+- **Live checks passed:** `bc=1`, `Enforcing`, `CRASH_COUNT=0`, `thememanager=3.4.1.34-global` (`vc=3040134`), `WallpaperSettingsActivity` & `Settings$ManageExternalSourcesActivity` both open cleanly, `MIUISystemUIPlugin` `u:object_r:system_file:s0` + `miBlurOpen=true`, `me.yuki.folk`, `SCP_*`/`dsp_send_thread_id_4` `00:00:00`, `Jio True5G NR_SA IN_SERVICE`.
+
 ### `2026-12-26 18:00` — Switched Root: Uninstalled APatch → Installed FolkPatch `115478` (`KernelPatch 0.14.0 / 0xe00`)
 - Patched `nothing_stock/boot.img` (`6.1.162-android14-11`) with FolkPatch's own `assets/kpimg` (`567,248 B`, `Dec 19 2026`, `b3d6fc1d...`, hashed `root_superkey`), recompressed `lz4 -l -9`, repacked 64 MB v4 image, round-trip verified (`patched=true`). Output: `out/folkpatch/boot_folkpatch_115478.img` (`855d0b0c978acca909be4a0ca38ef488534fab21c1202be96ea116f858f67e82`; SuperKey omitted from repo). Scripts: `out/folkpatch/flash_folkpatch.sh` / `out/folkpatch/rollback_to_stock_boot.sh`.
 - Flashed `init_boot_stock.img` → `init_boot_a` (`0.227s`) + `boot_folkpatch_115478.img` → `boot_a` (`1.705s`), uninstalled `me.bmax.apatch` (`Success`).
