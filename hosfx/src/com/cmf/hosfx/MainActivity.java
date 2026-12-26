@@ -225,6 +225,39 @@ public class MainActivity extends Activity {
         mPendingBanner.setVisibility(View.GONE);
         content.addView(mPendingBanner, pendLp);
 
+        // Quick link to real Dirac DSP + 5-band Equalizer panel
+        LinearLayout audioCard = makeCard(cardBg, dp(22));
+        audioCard.setPadding(dp(18), dp(14), dp(18), dp(14));
+        audioCard.setOrientation(LinearLayout.HORIZONTAL);
+        audioCard.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout audioCol = new LinearLayout(this);
+        audioCol.setOrientation(LinearLayout.VERTICAL);
+        TextView aTitle = new TextView(this);
+        aTitle.setText("Sound Effects & Dirac DSP");
+        aTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        aTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        aTitle.setTextColor(textPrimary);
+        audioCol.addView(aTitle);
+        TextView aSub = new TextView(this);
+        aSub.setText("Hardware Dirac (Music / Movie / Game / Speech), 5-band EQ & Bass Boost");
+        aSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        aSub.setTextColor(textSecondary);
+        audioCol.addView(aSub);
+        audioCard.addView(audioCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView aArrow = new TextView(this);
+        aArrow.setText("›");
+        aArrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        aArrow.setTextColor(textSecondary);
+        aArrow.setPadding(dp(8), 0, 0, 0);
+        audioCard.addView(aArrow);
+        audioCard.setOnClickListener(v -> {
+            startActivity(new android.content.Intent(this, AudioEffectsActivity.class));
+        });
+        LinearLayout.LayoutParams acLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        acLp.bottomMargin = dp(8);
+        content.addView(audioCard, acLp);
+
         Map<String, List<FeatureItem>> groups = new LinkedHashMap<>();
         for (FeatureItem fi : mFeatures) {
             groups.computeIfAbsent(fi.category, k -> new ArrayList<>()).add(fi);

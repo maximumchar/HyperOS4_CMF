@@ -19,14 +19,14 @@ if [ -f "$FAIL_FILE" ]; then
 fi
 
 REQ_SAFE=$(getprop persist.sys.hosfx.safe_mode)
-if [ "$REQ_SAFE" = "0" ] && [ "$COUNT" -ge 3 ]; then
+if [ "$REQ_SAFE" = "0" ] && [ "$COUNT" -ge 5 ]; then
     COUNT=0
 fi
 
 NEXT=$((COUNT + 1))
 echo "$NEXT" > "$FAIL_FILE"
 
-if [ "$NEXT" -ge 3 ] || [ "$REQ_SAFE" = "1" ]; then
+if [ "$NEXT" -ge 5 ] || [ "$REQ_SAFE" = "1" ]; then
     setprop persist.sys.hosfx.safe_mode 1
     setprop persist.sys.background_blur_supported false
     setprop persist.sys.background_blur_status_default false

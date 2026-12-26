@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.cmf.hosfx"
-    android:versionCode="2"
-    android:versionName="2.0">
+    android:versionCode="3"
+    android:versionName="2.1">
 
     <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="37" />
     <uses-permission android:name="android.permission.REBOOT" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.MODIFY_DEFAULT_AUDIO_EFFECTS" />
 
     <application
         android:label="@string/app_name"
@@ -51,6 +53,17 @@
             <meta-data
                 android:name="com.android.settings.keyhint"
                 android:value="hosfx_features" />
+        </activity>
+
+        <activity
+            android:name=".AudioEffectsActivity"
+            android:exported="true"
+            android:label="Sound Effects"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="com.cmf.hosfx.action.SOUND_EFFECTS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

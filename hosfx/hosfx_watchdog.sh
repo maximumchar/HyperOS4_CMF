@@ -25,8 +25,8 @@ if [ "$BOOTED" -ne 1 ]; then
     exit 0
 fi
 
-# Wait 3 minutes of stable uptime and confirm SystemUI is running
-sleep 180
+# Wait 45 seconds of stable uptime and confirm SystemUI is running
+sleep 45
 SYSUI_PID=$(pidof com.android.systemui)
 SAFE=$(getprop persist.sys.hosfx.safe_mode)
 if [ -n "$SYSUI_PID" ] && [ "$SAFE" != "1" ]; then
@@ -35,5 +35,5 @@ if [ -n "$SYSUI_PID" ] && [ "$SAFE" != "1" ]; then
 elif [ "$SAFE" = "1" ]; then
     log -t Hosfx "Safe mode active (SystemUI PID=$SYSUI_PID); keeping fail_count until user clears safe mode"
 else
-    log -t Hosfx "SystemUI not running at +180s; keeping fail_count"
+    log -t Hosfx "SystemUI not running at +45s; keeping fail_count"
 fi
