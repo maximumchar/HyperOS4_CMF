@@ -6,6 +6,16 @@
 
 > **UNSKIPPABLE RULE:** Every single build tried, what worked, what did NOT work, root causes, SHA-256s, and next steps are recorded below immediately after every action.
 
+### `2026-12-26 08:50` — Gate 7.8 (`FOD6`: Unlocked Touch-Dim Fix in `MiuiGxzwManager`) — PASSED & LIVE (`system_ext_a`)
+- **Bug reported by user:** Touching the fingerprint sensor area while unlocked (e.g. pulling down Control Center / Notification Shade) dimmed the screen (`logcat`: `turnOnScreen mDozing=false;state=2` → `add overlay view: alpha=0.79003924`).
+- **Root cause:** `FOD4`'s `WindowRootView.dispatchKeyEvent()` hook for `scanCode=249` invoked `MiuiGxzwManager.onFpsPointerDown()` unconditionally even when unlocked and not dozing.
+- **Fix (`fod6_MiuiSystemUI.apk`, `62,487,843 B`, SHA-256 `7ada8ce59653658d7e5f9b19a4748fbe9dbdb353231a495c2d99f0b5e561cfed`, signed `cmf_port2.p12` `6465064c8fb4...`):**
+  - Guarded `MiuiGxzwManager.onFpsPointerDown()` to return immediately unless `mShowed == true || mDozing == true`.
+  - Guarded `MiuiGxzwManager.onFpsPointerUp()` to call `onTouchUp(true)` only if `mMiuiGxzwIconView.mTouchDown == true`.
+- **Output:** `out/gate7_8/system_ext.img` (`1,078,087,680 B`, SHA-256 `f8124ba60a160530a69fdf9dbbac0ef320157785729588bf09cd91ccb814588b`, `-zlz4hc,9`, `-T 1230768007`, UUID `b68de265-7e33-5881-9fde-a5258f9e82b3`, `OS4.0.2.0.XOOMIXM.g78`). `SE_MISSING_REAL_XATTRS=0`, `fsck.erofs --xattrs` OK.
+- **Live verification (`26.7s` flash):** `bc=1`, `Enforcing`, `persist.sys.hosfx.safe_mode=0`, `persist.sys.advanced_visual_release=6`, `blur=true`, `bionic=true`, `Hosfx` v2.1 perms `granted=true`, `Jio True5G NR_SA IN_SERVICE`, `REAL_FATAL=0`, `NO_PUT_UP=0`. **Rollback:** `out/gate7_8/rollback_g76.sh`.
+- **CN `MIUIThemeManager` blank-screen diagnostic (`11.6.0.0`):** `LargeIconPickerActivity` opens cleanly, *but* `ThemeCommonCallback: onFailure httpCode=404, apiCode=-1` when `ro.miui.region=IN` / `ro.miui.build.region=global` calls `https://api.zhuti.xiaomi.com/app/v9/` with `sid=null`. Awaiting user choice between testing `Region` / Clear Data vs. rolling back `product_a` (`out/gate7_7/rollback_g76_product.sh`) to Global Theme Store.
+
 ### `2026-12-26 08:46` — Gate 7.7 (`pandora` CN `MIUIThemeManager` → Super Icons `THEME_PICK_LARGEICON`) — PASSED & LIVE (`product_a`)
 - **Output:** `out/gate7_7/product.img` (`3,614,023,680 B`, SHA-256 `78e19883c62e789fe1e1a4391e2a1d236db5a89771254104fb29b3eb979ae742`, `-zlz4hc,9`, `-T 1230768006`, UUID `e45d524d-04c1-5107-a7ae-e12778c65c03`, `ro.product.build.fingerprint=Xiaomi/malachite/missi:17/CP2A.260605.016/OS4.0.2.0.XOOMIXM.g77:user/release-keys`). `PR_MISSING_REAL_XATTRS=0`, `fsck.erofs --xattrs` OK.
 - **Root cause found:** Both Global and CN `MiuiHome.apk` (Flutter+Rust: `libapp.so` + `libapp_launcher.so`) are virtually identical and fire `miui.intent.action.THEME_PICK_LARGEICON` for Super Icons (`1×2`, `2×1`, `2×2`). `MIUIThemeManagerGlobal.apk` (`3.4.1.34-global`, `vc=3040134`) lacked `THEME_PICK_LARGEICON` (`manifest=False`, `dex=[]`).

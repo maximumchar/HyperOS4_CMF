@@ -7,7 +7,7 @@ Port of **Xiaomi HyperOS 4 (Android 17, SDK 37)** onto the **CMF Phone 1** (`Tet
 | Partition | Build | Size (bytes) | SHA-256 |
 |---|---|---|---|
 | `system_a` | **S2** | `1,038,512,128` | `cd5d15c5232267daaa9a2ffa1687de4c728498f1f995d31258b1fc9c3d6e233d` |
-| `system_ext_a` | **Gate 7.6** (`FOD5` + `Hosfx` v2.1 + `Settings` redirect + safe-mode guard fix) | `1,078,087,680` | `25fd7f7da4111c12bec96ff5c89d46508fae36fb277c2812fb646f802b05ceae` |
+| `system_ext_a` | **Gate 7.8** (`FOD6` unlocked touch-dim fix + `Hosfx` v2.1 + `Settings` redirect) | `1,078,087,680` | `f8124ba60a160530a69fdf9dbbac0ef320157785729588bf09cd91ccb814588b` |
 | `product_a` | **Gate 7.7** (Widgets restored + max animations + `CN MIUIThemeManager` Super Icons) | `3,614,023,680` | `78e19883c62e789fe1e1a4391e2a1d236db5a89771254104fb29b3eb979ae742` |
 
 ## Key Working Features
