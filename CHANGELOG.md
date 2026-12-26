@@ -6,6 +6,13 @@
 
 > **UNSKIPPABLE RULE:** Every single build tried, what worked, what did NOT work, root causes, SHA-256s, and next steps are recorded below immediately after every action.
 
+### `2026-12-26 08:04` — Final Live QA Sweep (All Remaining Open Items Closed) — PASSED & LIVE
+- **Weather App Reopen Lag profiled (`com.miui.weather2`):** `am start -W` measured **`LaunchState: WARM, TotalTime: 513 ms`**; `dumpsys gfxinfo` confirmed **`Pipeline=Impeller (Vulkan)`** (upstream Flutter rendering engine — compiled to `speed`, not a port defect).
+- **Remaining 7 system apps AOT-compiled to `speed` (`7/7 Success`):** `com.miui.calculator`, `com.miui.compass`, `com.xiaomi.scanner`, `com.android.soundrecorder`, `com.miui.mediaeditor`, `com.miui.screenshot`, `com.cmf.hosfx`.
+- **Full privileged-permission & smoke-test check:** `com.miui.screenrecorder` (`INTERNAL_SYSTEM_WINDOW`, `WRITE_SECURE_SETTINGS`, `CAPTURE_VIDEO_OUTPUT`, `WRITE_SETTINGS` all `granted=true`, `SR_CRASH=0`), `com.miui.mediaeditor` (`INTERNAL_SYSTEM_WINDOW`, `WRITE_SECURE_SETTINGS`, `WRITE_SETTINGS` all `granted=true`), `com.android.deskclock` (`WRITE_SECURE_SETTINGS`, `WRITE_SETTINGS` `granted=true`), `com.cmf.hosfx` (`WRITE_SECURE_SETTINGS`, `WRITE_SETTINGS`, `REBOOT` `granted=true`). Launcher smoke tests (`Hosfx`, `DeskClock`, `NTCamera`) all returned `Status: ok`.
+- **Telemetry / HAL / stability check:** `0` Xiaomi telemetry/debug daemons running (`emdlogger` is stock Nothing OS MTK modem daemon), **`HAL deaths: 0`**, **`FATAL=0`**, **`0` real SELinux AVCs**, battery `32.0°C` (`100%`).
+- **Stale docs cleaned:** Replaced the outdated "Skipped for Now / Put to Last" section in `hyperos4_cmf_phone1_port_brief-v4.md` with the final verified status summary. **All achievable to-do items are now complete.**
+
 ### `2026-12-26 04:33` — Gate 7.3 & Gate 7.4 (`FOD5` `FingerDisplay` + Flash-Free Dim Curve + `Hosfx` v2.0 `WRITE_SECURE_SETTINGS` + Verified Flagship Props) — PASSED & LIVE (`system_ext_a`)
 - **Build `FOD5` (`MiuiSystemUI.apk`, `62,487,843 B`, SHA-256 `149b66444277d161802972241670cce4fee0b6d03d0804ebd1bc28bd3dc346e8`, signed `cmf_port2.p12` `6465064c8fb4...`):**
   - **Black-screen fingerprint ring on movement (exact Nothing OS hardware path):**
