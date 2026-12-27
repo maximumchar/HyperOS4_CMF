@@ -6,6 +6,43 @@ Full binary port of **Xiaomi HyperOS 4 (Android 17, SDK 37)** onto the **CMF Pho
 
 ---
 
+## How to Flash (GitHub Releases)
+
+Because GitHub Releases caps individual assets at `2 GiB`, the public ROM zip is split into **4 chunks** (`HyperOS4_CMF_v1.0_Public.zip.000`–`.003`). It ships **stock unrooted `boot_stock.img`** (never a personal SuperKey-patched boot image) plus the **FolkPatch `115478` APK**.
+
+### 1. Download & Reassemble
+Download all `HyperOS4_CMF_v1.0_Public.zip.*` parts from the [**`v1.0-gate7.20` Release**](https://github.com/maximumchar/HyperOS4_CMF/releases/tag/v1.0-gate7.20) into one folder, then merge:
+- **macOS / Linux:**
+  ```bash
+  cat HyperOS4_CMF_v1.0_Public.zip.* > HyperOS4_CMF_v1.0_Public.zip
+  unzip HyperOS4_CMF_v1.0_Public.zip
+  cd HyperOS4_CMF_v1.0
+  ```
+- **Windows (CMD):**
+  ```bat
+  copy /b HyperOS4_CMF_v1.0_Public.zip.000+HyperOS4_CMF_v1.0_Public.zip.001+HyperOS4_CMF_v1.0_Public.zip.002+HyperOS4_CMF_v1.0_Public.zip.003 HyperOS4_CMF_v1.0_Public.zip
+  ```
+  Right-click → **Extract All**.
+
+### 2. Flash
+1. Ensure your CMF Phone 1 bootloader is **unlocked** and `adb`/`fastboot` (Android `platform-tools`) are in `PATH`.
+2. Boot into **bootloader fastboot mode**: `adb reboot bootloader` (or hold Power + Volume Down).
+3. Run:
+   - **macOS / Linux:** `./flash_mac_linux.sh`
+     - Optional flags: `--keep-data` (dirty flash), `--with-firmware` (recommended if coming from older Nothing OS 2.6/3.x — excludes `preloader`), `--skip-verify`, `--no-reboot`.
+   - **Windows:** `flash_windows.bat`
+4. Scripts automatically run `fastboot snapshot-update cancel`, delete stale `-cow` snapshots, shrink unused slot `_b` / `_a` partitions to `0`, use `resize-logical-partition` first (falling back to `create-logical-partition`), enforce `set-active=a`, and **never** touch `preloader`, `nvram`, `nvdata`, `nvcfg`, `protect1`, `protect2`, or `persist`.
+5. First boot takes ~1–2 minutes (`speed-profile` dexopt). **Do NOT re-lock the bootloader.**
+
+### 3. Optional Root (FolkPatch `115478`)
+1. Install `apks/FolkPatch_115478_93ffffc9_on_main-release.apk`.
+2. Copy `images/boot_stock.img` to your phone, patch it inside **FolkPatch** with your own SuperKey, and flash the patched image to `boot_a` via `fastboot flash boot_a <patched.img>`.
+
+> **Looking for just the Nothing Camera port for another CMF Phone 1 custom ROM?**
+> Grab the standalone Magisk / KernelSU / APatch / FolkPatch root module from its dedicated repository: [**`maximumchar/NTCamera-CMF-Phone1`**](https://github.com/maximumchar/NTCamera-CMF-Phone1) ([**`v1.0` Release**](https://github.com/maximumchar/NTCamera-CMF-Phone1/releases/tag/v1.0)).
+
+---
+
 ## Active Final Build (`Gate 7.20`, slot `_a`, SELinux `Enforcing`)
 
 | Partition | Source / Build | Size (bytes) | SHA-256 |
@@ -44,7 +81,7 @@ Total logical size inside `9.000 GiB` `super` (`nothing_dynamic_partitions_a` ma
 - **Always-On Display (AOD):** Both **Fullscreen AOD** and **Standard AOD** themes (no 10 s green/black bar artifact).
 - **Control Center, Volume Bar & Visuals:** Live HyperOS 4 Control Center + Volume Bar (`MIUISystemUIPlugin`, `miBlurOpen=true`), `advanced_visual_release=6`, `computility=6/V2=4`, Soft Light Glass / blur, Stacked Recents, double-tap to lock, `pandora` dynamic wallpapers (`ai_wallpaper/os3_dynamics`, `00_CMFdynamic`, `03_SoftLight`, `enable_video_depth`), `MILanProVF.mtz` variable font, Widgets (`com.mi.globalminusscreen`).
 - **Refresh Rate (`120 Hz`):** Gate 4.2b `[120, 120]` lock + PowerKeeper `60 → 120 Hz` override in `miui-services.jar` for `incallui`, `dialer`, `soundrecorder`, `deskclock`, `calendar`, `maps`, `scanner`, `downloads`, `cleaner`, `player`, and `com.nothing.camera`.
-- **Nothing Camera (`NTCamera` `16.1.00.93.20` — Gate 7.20):** Photo (`4096×3072` full-res saved in ~1.5 s with valid EXIF), **Portrait** (dual-camera `[0, 2]` bokeh, ~2.8 s), **50 MP**, **Motion Photo**, **Watermark**, **Video (`1080p60`)**, and edge-to-edge Home swipe gesture.
+- **Nothing Camera (`NTCamera` `16.1.00.93.20` — Gate 7.20):** Photo (`4096×3072` full-res saved in ~1.5 s with valid EXIF), **Portrait** (dual-camera `[0, 2]` bokeh, ~2.8 s), **50 MP**, **Motion Photo**, **Watermark**, **Video (`1080p60`)**, and edge-to-edge Home swipe gesture. *(Also available standalone at [`NTCamera-CMF-Phone1`](https://github.com/maximumchar/NTCamera-CMF-Phone1).)*
 - **Theme Manager & Personalization:** Global Theme Manager **`3.4.1.34-global`** (`vc=3040134`, prevents `com.xiaomi.discover` downgrade), working `Settings → Personalization` (`WallpaperSettingsActivity`) and `Settings → Apps → Special access → Install unknown apps`.
 - **Sound Effects / Dirac DSP (`Hosfx` v2.1):** **Settings → Sound & vibration → Sound effects** launches `com.cmf.hosfx/.AudioEffectsActivity` controlling Nothing's real `libdiraceffect_NT.so` Dirac DSP (`MUSIC`/`MOVIE`/`GAME`/`SPEECH`) + 5-band EQ + Bass Boost + Surround. Unrooted `Hosfx` v2.1 includes **36 feature toggles** (`WRITE_SECURE_SETTINGS` granted natively). Source in [`hosfx/`](./hosfx/).
 - **Privacy & Debloat:** Stripped 124 tracking/revenue-share props, 2 tracking `.rc` files, 26+ telemetry/ad/bloat APKs (`MSA-Global`, `AnalyticsCore`, `MiSightService`, `DebugLoggerUI`, `GoogleFeedback`, Wallpaper Carousel, Mi Glance, etc.), plus Google Dialer / Messages / Contacts.
@@ -85,7 +122,7 @@ Total logical size inside `9.000 GiB` `super` (`nothing_dynamic_partitions_a` ma
 - **SELinux & touch:** `sys.touch. u:object_r:system_prop:s0`, `TouchWakeUpFeatureManager` unconditional `sys.touch.{single,fod}_en.enable=1`, `cmf_port`/`cmf_port2` mapped to `seinfo=platform` in `system_ext_mac_permissions.xml`.
 
 ### `product_a` (Overlays, Apps, Flags, Debloat)
-- **5 Static RROs (`priority=1100–1200`):** `CmfFrameworkResOverlay`, `CmfSystemUIResOverlay` (fixes Control Center blur override over `DevicesOverlay`), `CmfTelephonyResOverlay`, `CmfRoleDefaultsOverlay` (`DIALER=com.android.contacts`, `SMS=com.android.mms`).
+- **Static RROs (`priority=1100–1200`):** `CmfFrameworkResOverlay`, `CmfSystemUIResOverlay` (fixes Control Center blur override over `DevicesOverlay`), `CmfTelephonyResOverlay`, `CmfRoleDefaultsOverlay` (`DIALER=com.android.contacts`, `SMS=com.android.mms`).
 - **Auto-granted wipe perms:** `etc/default-permissions/default-permissions-cmf.xml` (`InCallUI` runtime perms).
 - **Apps:** Xiaomi Dialer/Contacts/InCallUI (`redmi_cn`), `MiuiMmsGlobal`, `MIUIThemeManagerGlobal` (`3.4.1.34-global`), `MIUISystemUIPlugin` (`u:object_r:system_file:s0`), `MIUIGlobalMinusScreenWidget` (Widgets), `MediaViewer`, promoted `MIUIScreenRecorder`/`MIMediaEditorGlobal`/`MIUIDeskClockGlobal` to `/product/app/`, restored `MIUISystemAppUpdater` + 12 user-requested utility APKs.
 - **Flags & visuals:** `Tetris.xml` (`defaultFps=120`, `is_aod_need_grayscale=false`, `support_special_localized_aod_brightness=true`, `support_bluetooth_boost=true`, `warhol`/`pandora` display flags), `computility=6/V2=4`, `advanced_visual_release=6`, `pandora` wallpapers + `MILanProVF.mtz` + boot animation.
@@ -136,45 +173,9 @@ Full per-build hashes and rollback logs: [`CHANGELOG.md`](./CHANGELOG.md) · [`h
 
 ---
 
-## How to Flash (GitHub Releases)
+## Standalone Nothing Camera Module
 
-Because GitHub Releases caps individual assets at `2 GiB`, the public ROM zip is split into **4 chunks** (`HyperOS4_CMF_v1.0_Public.zip.000`–`.003`). It ships **stock unrooted `boot_stock.img`** (never a personal SuperKey-patched boot image) plus the **FolkPatch `115478` APK**.
+Available as its own repository and release for users on **other** CMF Phone 1 custom ROMs (AOSP / LineageOS / crDroid / PixelOS / etc. with Nothing's `/vendor` camera HAL):
 
-### 1. Download & Reassemble
-Download all `HyperOS4_CMF_v1.0_Public.zip.*` parts from the **Releases** page into one folder, then merge:
-- **macOS / Linux:**
-  ```bash
-  cat HyperOS4_CMF_v1.0_Public.zip.* > HyperOS4_CMF_v1.0_Public.zip
-  unzip HyperOS4_CMF_v1.0_Public.zip
-  cd HyperOS4_CMF_v1.0
-  ```
-- **Windows (CMD):**
-  ```bat
-  copy /b HyperOS4_CMF_v1.0_Public.zip.000+HyperOS4_CMF_v1.0_Public.zip.001+HyperOS4_CMF_v1.0_Public.zip.002+HyperOS4_CMF_v1.0_Public.zip.003 HyperOS4_CMF_v1.0_Public.zip
-  ```
-  Right-click → **Extract All**.
-
-### 2. Flash
-1. Ensure your CMF Phone 1 bootloader is **unlocked** and `adb`/`fastboot` (Android `platform-tools`) are in `PATH`.
-2. Boot into **bootloader fastboot mode**: `adb reboot bootloader` (or hold Power + Volume Down).
-3. Run:
-   - **macOS / Linux:** `./flash_mac_linux.sh`
-     - Optional flags: `--keep-data` (dirty flash), `--with-firmware` (if coming from older Nothing OS 2.6/3.x — excludes `preloader`), `--skip-verify`, `--no-reboot`.
-   - **Windows:** `flash_windows.bat`
-4. Scripts automatically run `fastboot snapshot-update cancel`, delete stale `-cow` snapshots, handle `create-logical-partition` / `resize-logical-partition` fallback, enforce `set-active=a`, and **never** touch `preloader`, `nvram`, `nvdata`, `nvcfg`, `protect1`, `protect2`, or `persist`.
-5. First boot takes ~1–2 minutes (`speed-profile` dexopt). **Do NOT re-lock the bootloader.**
-
-### 3. Optional Root (FolkPatch `115478`)
-1. Install `apks/FolkPatch_115478_93ffffc9_on_main-release.apk`.
-2. Copy `images/boot_stock.img` to your phone, patch it inside **FolkPatch** with your own SuperKey, and flash the patched image to `boot_a` via `fastboot flash boot_a <patched.img>`.
-
----
-
-## Standalone Nothing Camera Module (Separate Release)
-
-For users on **other** CMF Phone 1 custom ROMs (AOSP / LineageOS / crDroid / PixelOS / etc. with Nothing's `/vendor` camera HAL), download **`NTCamera_CMF_Phone1_v1.0.zip`** (`59 MB`) from the separate **`ntcamera-v1.0`** GitHub Release and flash it in **Magisk v24+, KernelSU / KernelSU Next, APatch, or FolkPatch**.
-
-- Automatically copies only missing MediaTek `system_ext` libs (`libgralloc_extra_sys.so`, `libmtkisp_metadata_sys.so`, `libsf_cpupolicy.so`, `libged_sys.so`, `isphal`, `atms`).
-- Safely appends `com.nothing.camera` to `vendor.camera.aux.packagelist` without overwriting existing entries.
-- Applies minimal `priv_app` `sepolicy.rule` so it talks to `vendor.noth.hardware.camera-service` & `IISPModule` on non-HyperOS/non-Nothing ROMs.
-- Runs a one-time `speed` AOT compile post-boot.
+- **Repository:** [**`https://github.com/maximumchar/NTCamera-CMF-Phone1`**](https://github.com/maximumchar/NTCamera-CMF-Phone1)
+- **Download:** [**`v1.0` Release (`NTCamera_CMF_Phone1_v1.0.zip`, `59 MB`)**](https://github.com/maximumchar/NTCamera-CMF-Phone1/releases/tag/v1.0)
