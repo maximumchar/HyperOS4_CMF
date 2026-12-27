@@ -1,2 +1,0 @@
-d3a7da7d1103545eccc5734247d4729798c92dcb512796dd067f8e60b8ea4800  /out/system.img
-f45da56343c6cb3737b4d39c14cb9dd7bc4828edb0414fe14120dceec97d6f61  /out/system_ext.img

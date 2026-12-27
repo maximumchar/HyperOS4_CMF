@@ -1,1 +1,0 @@
-cd5d15c5232267daaa9a2ffa1687de4c728498f1f995d31258b1fc9c3d6e233d  out/gate5_s2/system.img

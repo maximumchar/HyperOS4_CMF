@@ -1,1 +1,0 @@
-855d0b0c978acca909be4a0ca38ef488534fab21c1202be96ea116f858f67e82  boot_folkpatch_115478.img

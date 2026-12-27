@@ -32,12 +32,6 @@ xiaomi17tpro_cn/
 Tetris-C5.0-261203-1421-Official-by-TRS/
 work/
 out/
-!out/
-out/*
-!out/*/
-out/*/*
-!out/*/*.sh
-!out/*/SHA256SUMS.txt
 .DS_Store
 working_hyperos4_cmf/
 HyperOS4_CMF_FlashKit/
