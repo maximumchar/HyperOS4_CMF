@@ -179,3 +179,9 @@ Available as its own repository and release for users on **other** CMF Phone 1 c
 
 - **Repository:** [**`https://github.com/maximumchar/NTCamera-CMF-Phone1`**](https://github.com/maximumchar/NTCamera-CMF-Phone1)
 - **Download:** [**`v1.0` Release (`NTCamera_CMF_Phone1_v1.0.zip`, `59 MB`)**](https://github.com/maximumchar/NTCamera-CMF-Phone1/releases/tag/v1.0)
+
+---
+
+## Contributors
+- **[@maximumchar](https://github.com/maximumchar)** — Project owner, device testing, logs, and direction.
+- **Antigravity (Google DeepMind)** — Binary porting, smali/framework patching, SELinux audits, `Hosfx` development, build automation, and documentation.
