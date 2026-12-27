@@ -1,1 +1,0 @@
-baba1b465656f66773d9d2fbd31af4d35608ad263cb43f4bb4e7fea4f1110ec7  /Users/ashishdulapalli/HyperOS4_CMF/out/gate7_12_scp_fix/system.img

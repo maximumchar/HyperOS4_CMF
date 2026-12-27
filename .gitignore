@@ -40,3 +40,4 @@ out/*/*
 !out/*/SHA256SUMS.txt
 .DS_Store
 working_hyperos4_cmf/
+HyperOS4_CMF_FlashKit/
