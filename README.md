@@ -8,19 +8,19 @@ Binary port of **Xiaomi HyperOS 4 (Android 17, SDK 37)** on the **CMF Phone 1** 
 
 ## Quick Install
 
-Download all 4 split parts from [**`v1.0-gate7.20` Release**](https://github.com/maximumchar/HyperOS4_CMF/releases/tag/v1.0-gate7.20) *(split under GitHub's `2 GiB` asset limit)* into one folder.
+Download all 4 split parts from [**`v1.1-gate7.21` Release**](https://github.com/maximumchar/HyperOS4_CMF/releases/tag/v1.1-gate7.21) *(split under GitHub's `2 GiB` asset limit)* into one folder.
 
 **1. Reassemble & unzip**
 
 ```bash
 # macOS / Linux
-cat HyperOS4_CMF_v1.0_Public.zip.* > HyperOS4_CMF_v1.0_Public.zip
-unzip HyperOS4_CMF_v1.0_Public.zip && cd HyperOS4_CMF_v1.0
+cat HyperOS4_CMF_v1.1_Public.zip.* > HyperOS4_CMF_v1.1_Public.zip
+unzip HyperOS4_CMF_v1.1_Public.zip && cd HyperOS4_CMF_v1.1
 ```
 
 ```bat
 :: Windows (CMD) — then right-click → Extract All
-copy /b HyperOS4_CMF_v1.0_Public.zip.000+HyperOS4_CMF_v1.0_Public.zip.001+HyperOS4_CMF_v1.0_Public.zip.002+HyperOS4_CMF_v1.0_Public.zip.003 HyperOS4_CMF_v1.0_Public.zip
+copy /b HyperOS4_CMF_v1.1_Public.zip.000+HyperOS4_CMF_v1.1_Public.zip.001+HyperOS4_CMF_v1.1_Public.zip.002+HyperOS4_CMF_v1.1_Public.zip.003 HyperOS4_CMF_v1.1_Public.zip
 ```
 
 **2. Flash** *(bootloader unlocked, `fastboot` in `PATH`)*
@@ -53,6 +53,8 @@ The public zip ships **stock unrooted `boot_stock.img`**. To root, install `apks
 - **Camera (`NTCamera`):** Photo (`4096×3072`, ~1.5 s, valid EXIF), Portrait (`[0, 2]` bokeh), 50 MP, Motion Photo, Watermark, `1080p60`, Home gesture
 - **Apps & Settings:** Global Theme Manager `3.4.1.34-global`, Personalization, *Install unknown apps*, `Hosfx` v2.1 (36 toggles + Dirac DSP / 5-band EQ)
 - **Privacy:** Telemetry, ads, and bloat stripped (`MSA`, `AnalyticsCore`, `MiSight`, 124 tracking props)
+- **GPS & Bluetooth (Gate 7.21):** Google SUPL (`supl.google.com:7275`, replacing China `supl.qxwz.com`), `gnssRtk=OFF`, full-tracking GNSS & `30 s` background throttle defaults, `bluetooth_halfon_enable=0`, `bluetooth_support_xiao_ai_scan=0`, `IDMEnableBluetoothRestricte=false`
+- **Stability & SELinux (Gate 7.21):** `iorapd` disabled (no `/dev/iorap_dev` crash-loop), `xring_extm` disabled, launcher power-save allowlist, 7 silenced error log tags, 6 minimal scoped SELinux read rules (`Enforcing`)
 - **Boot & Root:** SELinux `Enforcing`, FolkPatch `115478` verified
 
 ### Not Working / Excluded
@@ -71,13 +73,13 @@ The public zip ships **stock unrooted `boot_stock.img`**. To root, install `apks
 ## Technical Details
 
 <details>
-<summary><b>Active Build Hashes (Gate 7.20)</b></summary>
+<summary><b>Active Build Hashes (Gate 7.21)</b></summary>
 
 | Partition | Build | Size (bytes) | SHA-256 |
 |---|---|---:|---|
-| `system_a` | Gate 7.19 | `990,482,432` | `d3a7da7d1103545eccc5734247d4729798c92dcb512796dd067f8e60b8ea4800` |
-| `system_ext_a` | Gate 7.20 | `1,078,210,560` | `0e11d4c61db7fb2c20f7d1bdc548b3c5c100cdf148363197159e773f79426a90` |
-| `product_a` | Gate 7.16 | `3,616,980,992` | `537a15c5c94740229141c1c49f59bf083808f452c60a65548aba7a8f439d1e3b` |
+| `system_a` | Gate 7.21 | `990,482,432` | `de6aaba7c5806ef0bc47690f01642f3c0b17dded3c6887a9de9bd69a425326f0` |
+| `system_ext_a` | Gate 7.21 | `1,078,210,560` | `72d841f7d84481f24f21295bf89c4fa66fa9ded1b82b08653b48de473eac65f4` |
+| `product_a` | Gate 7.21 | `3,616,980,992` | `268bb0115b02ca2840cd722deb9be31d6623087a0c6c4396a2832b1dfedde855` |
 | `boot_a` (public) | Stock unrooted | `67,108,864` | `2d4247313e8442fefe19ec0f51c0d60ce25addcec38eef096eab7226e54a4711` |
 | Vendor/ODM/boot/vbmeta | `Tetris-C5.0-261203-1421` | — | Verified in `SHA256SUMS.txt` |
 
@@ -103,9 +105,9 @@ Logical total: **`6.656 GiB` / `8.996 GiB`** (`nothing_dynamic_partitions_a`, `2
 <details>
 <summary><b>All Changes Made</b></summary>
 
-- **`system_a`:** AOD `STATE_DOZE_SUSPEND → STATE_DOZE` + `0.0314f` floor (`PowerManagerService`), `RichtapBridge` (`ICS RT6010` in `services.jar`), `SoundTriggerMiddlewareImpl` SCP guard, `pm.dexopt.first-boot/post-boot=speed-profile`, `com.nothing.camera` in `vendor.camera.aux.packagelist`.
-- **`system_ext_a`:** `MiuiSystemUI.apk` (`FOD2–FOD7b`), `miui-services.jar` (`[120, 120]` lock + PowerKeeper `60 → 120 Hz` overrides for 12 UI apps & `NTCamera`), `Settings.apk` (Face unlock anim, Sound effects → `Hosfx`, `META-INF/services/*` intact, Global Theme Manager intent), `NTCamera.apk` (A17 shims, Home gesture, `libofflineproc_jni*.so`, hidden-API allowlist, EXIF empty-ASCII guard, `TrustedPartners` self-trust, `NcfBokehMode` guard), `Hosfx` v2.1, `sys.touch.*` SELinux fix.
-- **`product_a`:** Static RROs (`CmfFrameworkResOverlay`, `CmfSystemUIResOverlay`, `CmfTelephonyResOverlay`, `CmfRoleDefaultsOverlay`), `default-permissions-cmf.xml`, Xiaomi Dialer/InCallUI + `MiuiMmsGlobal`, Global Theme Manager `3.4.1.34-global`, `MIUISystemUIPlugin` (`u:object_r:system_file:s0`), Widgets, `MediaViewer`, promoted ScreenRecorder/MediaEditor/DeskClock, `Tetris.xml` (`defaultFps=120` + AOD/BT/display flags), `pandora` wallpapers + `MILanProVF.mtz`, full telemetry/ad debloat.
+- **`system_a`:** `GnssCollectDataStub` (`supl.google.com`), `SystemSettingsHelper` defaults (`enable_gnss_raw_meas_full_tracking=true`, `30 s` throttle), AOD `STATE_DOZE_SUSPEND → STATE_DOZE` + `0.0314f` floor (`PowerManagerService`), `RichtapBridge` (`ICS RT6010` in `services.jar`), `SoundTriggerMiddlewareImpl` SCP guard, `pm.dexopt.first-boot/post-boot=speed-profile`, `com.nothing.camera` in `vendor.camera.aux.packagelist`.
+- **`system_ext_a`:** `GnssCollectDataImpl` (`supl.google.com`, `gnssRtk=OFF`), `iorapd` disabled, `init.cmf_fixes.rc`/`cmf_boot_tune.sh` (BT/GNSS global defaults at boot), `com.miui.home` power-save allowlist, 6 minimal scoped SELinux read rules, `MiuiSystemUI.apk` (`FOD2–FOD7b`), `miui-services.jar` (`[120, 120]` lock + PowerKeeper `60 → 120 Hz` overrides for 12 UI apps & `NTCamera`), `Settings.apk` (Face unlock anim, Sound effects → `Hosfx`, `META-INF/services/*` intact, Global Theme Manager intent), `NTCamera.apk` (A17 shims, Home gesture, `libofflineproc_jni*.so`, hidden-API allowlist, EXIF empty-ASCII guard, `TrustedPartners` self-trust, `NcfBokehMode` guard), `Hosfx` v2.1, `sys.touch.*` SELinux fix.
+- **`product_a`:** `PrereadEnable=false`, `xring_extm.enable=false`, `supl.google.com:7275`, `gnssRtk=OFF`, `IDMEnableBluetoothRestricte=false`, `swappiness_on_launcher=40`/`on_start=60`, 7 silenced error log tags (`persist.log.tag.*=S`), Static RROs (`CmfFrameworkResOverlay`, `CmfSystemUIResOverlay`, `CmfTelephonyResOverlay`, `CmfRoleDefaultsOverlay`), `default-permissions-cmf.xml`, Xiaomi Dialer/InCallUI + `MiuiMmsGlobal`, Global Theme Manager `3.4.1.34-global`, `MIUISystemUIPlugin` (`u:object_r:system_file:s0`), Widgets, `MediaViewer`, promoted ScreenRecorder/MediaEditor/DeskClock, `Tetris.xml` (`defaultFps=120` + AOD/BT/display flags), `pandora` wallpapers + `MILanProVF.mtz`, full telemetry/ad debloat.
 
 </details>
 
@@ -128,18 +130,20 @@ Logical total: **`6.656 GiB` / `8.996 GiB`** (`nothing_dynamic_partitions_a`, `2
 | Keypad / Clock / Calendar / `NTCamera` lag | PowerKeeper `list60` cap (`NTCamera` dropped to `20 Hz`) | `speed` AOT + `RefreshRatePolicy` `120 Hz` override |
 | `NTCamera` black preview / broken gesture | Missing Nothing classes + A17 `Deferred config` + nav hide | `classes8.dex` shims + `NtCameraCompat` + `NavigationBarHelper` patch |
 | `NTCamera` crash / Portrait / 100 s timeout | Missing `libofflineproc_jni*.so`, `aux.packagelist`, empty ASCII EXIF `-1`, `TrustedPartners` `SecurityException` | Added libs + `aux.packagelist`, guarded EXIF & `NcfBokehMode`, self-trusted `com.nothing.camera` |
+| China SUPL / RTK lag & GNSS duty-cycling (`7.21`) | HyperOS defaulted to `supl.qxwz.com` (~283 ms), `gnssRtk=ON`, duty-cycled GNSS, 30 min bg throttle | Patched `GnssCollectDataImpl`/`GnssCollectDataStub`/`SystemSettingsHelper` + `build.prop` (`supl.google.com:7275`, `OFF`, full tracking, `30 s`) |
+| Half-on BT, XiaoAI scan & `iorapd` crash-loop (`7.21`) | `bluetooth_halfon_enable`, XiaoAI BLE scan, `IDMEnableBluetoothRestricte`, missing `/dev/iorap_dev` | Disabled in `build.prop`, `init.launch_boost.rc`, and `cmf_boot_tune.sh` (per-device PowerKeeper Sleep Mode UI / `nvcfg` mag cal remain device-side) |
 
 </details>
 
 <details>
-<summary><b>Full Gate Changelog (Gate 0 → 7.20)</b></summary>
+<summary><b>Full Gate Changelog (Gate 0 → 7.21)</b></summary>
 
 - **Gate 0–2:** Unlocked bootloader, backed up stock + NV, inventoried dumps, diffed `CMF-ColorOS17`.
 - **Gate 3:** Booted unmodified `malachite` `OS4.0.2.0` on `Tetris-C5.0` vendor.
 - **Gate 4 (`4.0–4.2b`):** Hardware overlays, 11-point brightness LUT, 5G, FOD, signing keys, `[120, 120]` lock, face unlock anim.
 - **Gate 5 (`5a–5d`, `S1–S4`):** `computility=6/V2=4`, stripped 124 tracking props, GLES SystemUI, CC blur (`5d`), tap-to-wake (`S1`), AOD clamp (`S2`), `NTCamera` (`S3–S3e`), flagship flags (`S4`).
 - **Gate 6 (`6.0–6.7`):** Xiaomi Dialer + `MiuiMmsGlobal`, debloated 26+ APKs, `SafetyCenterMiuiOverlay`, `FOD2–FOD4`, removed `MiuiCamera`, `pandora` wallpapers/`MILanProVF.mtz`/`warhol` flags.
-- **Gate 7 (`7.1–7.20`):** `Hosfx` v2.0/v2.1 + Dirac DSP (`7.1–7.6`), `FOD5/6` (`7.4/7.8`), `RichtapBridge` (`7.10`), ringer pill trial & rollback (`7.11`), SCP guard (`7.12`), `120 Hz` overrides + wipe-proof defaults + `MIUISystemUIPlugin` xattr fix + `Settings.apk` `META-INF/*` (`7.13–7.15`), KSUN → APatch → FolkPatch `115478`, Global Theme Manager (`7.16`), `FOD7b` (`7.17b`), `NTCamera` `120 Hz` + `libofflineproc_jni*.so` + `aux.packagelist` + EXIF/trust/Portrait (`7.18–7.20`).
+- **Gate 7 (`7.1–7.21`):** `Hosfx` v2.0/v2.1 + Dirac DSP (`7.1–7.6`), `FOD5/6` (`7.4/7.8`), `RichtapBridge` (`7.10`), ringer pill trial & rollback (`7.11`), SCP guard (`7.12`), `120 Hz` overrides + wipe-proof defaults + `MIUISystemUIPlugin` xattr fix + `Settings.apk` `META-INF/*` (`7.13–7.15`), KSUN → APatch → FolkPatch `115478`, Global Theme Manager (`7.16`), `FOD7b` (`7.17b`), `NTCamera` `120 Hz` + `libofflineproc_jni*.so` + `aux.packagelist` + EXIF/trust/Portrait (`7.18–7.20`), core-ROM GPS/BT/`iorapd`/`xring_extm`/log-storm/power-save/SELinux fixes (`7.21`).
 
 </details>
 
