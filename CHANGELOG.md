@@ -6,6 +6,24 @@
 
 > **UNSKIPPABLE RULE:** Every single build tried, what worked, what did NOT work, root causes, SHA-256s, and next steps are recorded below immediately after every action.
 
+### `2027-01-02 01:49` — Gate 7.26c (`out/gate7_26_signed_mods/product.img`): `MiuiHome` `libkashidock` Offset Fix + Plugin `v22b` Page 3 Long-Press Fixes
+- **Credits:** Original Rust Launcher & iOS27 Control Center mods by **Kashi (`@kashis_cringey_stuffs`)**.
+- **Rust Launcher dock & glass icons fix (`MiuiHome_Rust_signed_v2.apk`, `62,633,852 B`, MD5 `58adb833d53ae303ba5812e3d8f9d2dc`, SHA-256 `681d918f6a0559a3f3f5a877d2bf206b0f0e584ea21179c17c8941f1ed171a1d`, `apksigner` v3 verified):**
+  - **Root cause:** Re-signing + `zipalign` shifted `lib/arm64-v8a/libapp.so` inside `MiuiHome.apk` from `0x018d8000` → `0x018dc000` (`+0x4000`), so `libkashidock.so` (`@0x4d98`) missed `"KASHIDOCK2"` and skipped applying dock, frosted glass dock, and glass icons.
+  - **Fix:** Patched `libkashidock.so @0x4d98` → `0x018dc000` (`MATCH=True`). Verified frosted glass dock & glass icons live (both bind-mounted and post-flash baked).
+- **Control Center plugin `v21` → `v22b` (`ios27_v2_signed.apk`, `27,900,518 B`, MD5 `1cd34c3c1407d3b7969720fdafb7967d`, SHA-256 `4f86a5bc664d5406d3bb2236bc95be414d59af743f8e6c3731e3aacd0a9813e7`, `cmf_port2.p12` v3 verified, all 4 DEX `dexdump -c` Checksum verified):**
+  - **Root cause:** `IosConnView.mExpanded` is `false` on Page 3 (`kconn.2`), so the earlier `isMiniClusterKey(key)` check hijacked `bt`, `airplane`, and `hotspot` to morph-expand instead of opening native detail/settings pages; `onConnCardDown` also lacked a Page 3 guard.
+  - **Fix:** Added `KashiFixes.isPageConnCard(View)` + `KashiFixes.handleConnCardLongPress(View, String)` (wired in `DexPatcher.java` at `IosConnView.longPress` `:cond_1`), and guarded `KashiFixes.onConnCardDown` with `isPageConnCard`:
+    - **Page 3 `Bluetooth`:** falls through to `KashiIosBridge.tkhaakaokeenpctcKK` → opens native MIUI Bluetooth detail page (`Saved Bluetooth devices` + `More settings`).
+    - **Page 3 `Aeroplane mode`:** opens `Settings.ACTION_AIRPLANE_MODE_SETTINGS` (`Settings$WirelessSettingsActivity`, *More connectivity options*).
+    - **Page 3 `Hotspot`:** opens `Settings$TetherSettingsActivity` (*Portable hotspot*).
+    - **Page 3 `1.1.1.1`:** launches `com.cloudflare.onedotonedotonedotone` (`MainActivity`) instead of App Info.
+    - **Page 1 collapsed 2×2 mini cluster:** continues expanding smoothly (`pageCard=false`, `440x440`).
+  - Updated `out/fixed_modules/iOS27_plugin_mod_v1.2_FIXED_PRO_v2.zip` (`50,158,493 B`, both `files/` and `system/product/app/`).
+- **Repacked & flashed `product_a` (`A015`, `userdata` preserved):**
+  - `product.img`: `3,810,537,472 B`, UUID `e45d524d-04c1-5107-a7ae-e12778c65c03`, SHA-256 `79f0f3c3410e8cc9471431863940f309d5a47fdc4b5ee70743465920ae3bd0b5` (`product: total=2051 REAL_MISSING_XATTRS=0`, `fsck.erofs --xattrs` OK).
+  - Flashed `product_a` via `fastbootd` (`95.501s`), `BOOT_COMPLETED=1`, `CLEAN_NO_SHADOW_MOUNTS`, baked MD5s verified (`MiuiHome.apk` `58adb833...`, `MIUISystemUIPlugin.apk` `1cd34c3c...`), `kashi_gicon_enable=1`, `kashi_glass_dock_on=1`, Page 3 `kconn.2` intact, screen left asleep. *(One transient parallel-scan `ReconcilePackageUtils` signature race in boot `pid 2866`, recovered cleanly in `pid 3128`.)*
+
 ### `2027-01-02 00:38` — Gate 7.26 UPDATED (`out/gate7_26_signed_mods/`): Plugin `v21` Safe Duplicate Removal Fix
 - **Root cause (why removing tiles from Page 4 wiped them from Pages 1 & 3):**
   - `IosEdit.lambda$remove$1` unconditionally called `QSListController.removeTile(QSRecord)` after `olacoBtpoukkKphKKheaKelKohkp.remove(key)`.
