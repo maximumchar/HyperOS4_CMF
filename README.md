@@ -48,11 +48,12 @@ The public zip ships **stock unrooted `boot_stock.img`**. To root, install `apks
 - **Audio & Sensors:** Speaker, earpiece, mic (calls + Recorder), ringtone, ringback, proximity, auto-brightness, auto-rotate
 - **Haptics:** Native zero-root `ICS RT6010` AAC Richtap LRA (`RichtapBridge`)
 - **Fingerprint (`FOD7b`):** Enrollment, unlock, direct screen-off unlock, `FingerDisplay` wake ring, adaptive dim, no stuck HBM or Control Center dim
-- **Display & AOD:** `120 Hz` default + PowerKeeper overrides, Fullscreen & Standard AOD
-- **UI & Visuals:** Live HyperOS 4 Control Center & Volume Bar, blur / Soft Light Glass, Stacked Recents, Widgets, `pandora` wallpapers, `MILanProVF.mtz`
+- **Display & AOD:** `120 Hz` default + PowerKeeper overrides, Fullscreen & Standard AOD with native proximity/pocket auto-off (`MIUIAod_pocket.apk` wired to `ltr569_ps` `type 8`, 500 ms response, `mIsFingerprintPressed` FOD guard — **confirmed working physically**)
+- **UI & Visuals:** Live HyperOS 4 Control Center & Volume Bar, blur / Soft Light Glass (`vendor.debug.sf.cpupolicy=1`, `disable_backpressure=0`, `enable_gl_backpressure=1`, `debug.skia.enable_reuse_scratch_textures=true`), Stacked Recents, Widgets, `pandora` wallpapers, `MILanProVF.mtz`, all 6 Super Wallpapers sideloadable (`Earth`, `Mars`, `Saturn`, `Moon`, `Geometry`, `Snow Mountain`)
 - **Camera (`NTCamera`):** Photo (`4096×3072`, ~1.5 s, valid EXIF), Portrait (`[0, 2]` bokeh), 50 MP, Motion Photo, Watermark, `1080p60`, Home gesture
 - **Apps & Settings:** Global Theme Manager `3.4.1.34-global`, Personalization, *Install unknown apps*, `Hosfx` v2.1 (36 toggles + Dirac DSP / 5-band EQ)
 - **Privacy:** Telemetry, ads, and bloat stripped (`MSA`, `AnalyticsCore`, `MiSight`, 124 tracking props)
+- **Display / Glass Pacing (Gate 7.22–7.25):** Permanent `product/etc/build.prop` MT6878 120 Hz SF timings (`mWorkDuration=11.60 ms`, `mReadyDuration=12.30 ms`), `vendor.debug.sf.cpupolicy=1`, `debug.sf.disable_backpressure=0`, `debug.sf.mi_asynchronous_re.enable=false`, `debug.skia.enable_reuse_scratch_textures=true`, `persist.sys.gradient_blur_perf=true`, `persist.sys.hwui.clipshader_merge=true`, `persist.sys.background_blur_scale=0.5`, and `persist.log.tag.OomAdjuster=S` — Advanced Textures & Frosted Glass 100% ON, live verified smooth + `MIUIAod_pocket.apk` wired to `ltr569_ps` (`type 8`)
 - **GPS & Bluetooth (Gate 7.21):** Google SUPL (`supl.google.com:7275`, replacing China `supl.qxwz.com`), `gnssRtk=OFF`, full-tracking GNSS & `30 s` background throttle defaults, `bluetooth_halfon_enable=0`, `bluetooth_support_xiao_ai_scan=0`, `IDMEnableBluetoothRestricte=false`
 - **Stability & SELinux (Gate 7.21):** `iorapd` disabled (no `/dev/iorap_dev` crash-loop), `xring_extm` disabled, launcher power-save allowlist, 7 silenced error log tags, 6 minimal scoped SELinux read rules (`Enforcing`)
 - **Boot & Root:** SELinux `Enforcing`, FolkPatch `115478` verified
@@ -73,17 +74,17 @@ The public zip ships **stock unrooted `boot_stock.img`**. To root, install `apks
 ## Technical Details
 
 <details>
-<summary><b>Active Build Hashes (Gate 7.21)</b></summary>
+<summary><b>Active Build Hashes (Gate 7.25)</b></summary>
 
 | Partition | Build | Size (bytes) | SHA-256 |
 |---|---|---:|---|
-| `system_a` | Gate 7.21 | `990,482,432` | `de6aaba7c5806ef0bc47690f01642f3c0b17dded3c6887a9de9bd69a425326f0` |
+| `system_a` | Gate 7.22 | `990,482,432` | `b441e4e289cd356b8eb6a1a48eb7a0e10eb1767ce1b5449175219a0a7f3eb591` |
 | `system_ext_a` | Gate 7.21 | `1,078,210,560` | `72d841f7d84481f24f21295bf89c4fa66fa9ded1b82b08653b48de473eac65f4` |
-| `product_a` | Gate 7.21 | `3,616,980,992` | `268bb0115b02ca2840cd722deb9be31d6623087a0c6c4396a2832b1dfedde855` |
+| `product_a` | Gate 7.25 | `3,608,698,880` | `64ec5c1a6a6ccdfd43bc91f614e5358f1de02a6069c7e7502a18469d573dcb34` |
 | `boot_a` (public) | Stock unrooted | `67,108,864` | `2d4247313e8442fefe19ec0f51c0d60ce25addcec38eef096eab7226e54a4711` |
 | Vendor/ODM/boot/vbmeta | `Tetris-C5.0-261203-1421` | — | Verified in `SHA256SUMS.txt` |
 
-Logical total: **`6.656 GiB` / `8.996 GiB`** (`nothing_dynamic_partitions_a`, `2.340 GiB` headroom).
+Logical total: **`6.648 GiB` / `8.996 GiB`** (`nothing_dynamic_partitions_a`, `2.348 GiB` headroom).
 
 </details>
 
@@ -136,14 +137,14 @@ Logical total: **`6.656 GiB` / `8.996 GiB`** (`nothing_dynamic_partitions_a`, `2
 </details>
 
 <details>
-<summary><b>Full Gate Changelog (Gate 0 → 7.21)</b></summary>
+<summary><b>Full Gate Changelog (Gate 0 → 7.25)</b></summary>
 
 - **Gate 0–2:** Unlocked bootloader, backed up stock + NV, inventoried dumps, diffed `CMF-ColorOS17`.
 - **Gate 3:** Booted unmodified `malachite` `OS4.0.2.0` on `Tetris-C5.0` vendor.
 - **Gate 4 (`4.0–4.2b`):** Hardware overlays, 11-point brightness LUT, 5G, FOD, signing keys, `[120, 120]` lock, face unlock anim.
 - **Gate 5 (`5a–5d`, `S1–S4`):** `computility=6/V2=4`, stripped 124 tracking props, GLES SystemUI, CC blur (`5d`), tap-to-wake (`S1`), AOD clamp (`S2`), `NTCamera` (`S3–S3e`), flagship flags (`S4`).
 - **Gate 6 (`6.0–6.7`):** Xiaomi Dialer + `MiuiMmsGlobal`, debloated 26+ APKs, `SafetyCenterMiuiOverlay`, `FOD2–FOD4`, removed `MiuiCamera`, `pandora` wallpapers/`MILanProVF.mtz`/`warhol` flags.
-- **Gate 7 (`7.1–7.21`):** `Hosfx` v2.0/v2.1 + Dirac DSP (`7.1–7.6`), `FOD5/6` (`7.4/7.8`), `RichtapBridge` (`7.10`), ringer pill trial & rollback (`7.11`), SCP guard (`7.12`), `120 Hz` overrides + wipe-proof defaults + `MIUISystemUIPlugin` xattr fix + `Settings.apk` `META-INF/*` (`7.13–7.15`), KSUN → APatch → FolkPatch `115478`, Global Theme Manager (`7.16`), `FOD7b` (`7.17b`), `NTCamera` `120 Hz` + `libofflineproc_jni*.so` + `aux.packagelist` + EXIF/trust/Portrait (`7.18–7.20`), core-ROM GPS/BT/`iorapd`/`xring_extm`/log-storm/power-save/SELinux fixes (`7.21`).
+- **Gate 7 (`7.1–7.25`):** `Hosfx` v2.0/v2.1 + Dirac DSP (`7.1–7.6`), `FOD5/6` (`7.4/7.8`), `RichtapBridge` (`7.10`), ringer pill trial & rollback (`7.11`), SCP guard (`7.12`), `120 Hz` overrides + wipe-proof defaults + `MIUISystemUIPlugin` xattr fix + `Settings.apk` `META-INF/*` (`7.13–7.15`), KSUN → APatch → FolkPatch `115478`, Global Theme Manager (`7.16`), `FOD7b` (`7.17b`), `NTCamera` `120 Hz` + `libofflineproc_jni*.so` + `aux.packagelist` + EXIF/trust/Portrait (`7.18–7.20`), core-ROM GPS/BT/`iorapd`/`xring_extm`/log-storm/power-save/SELinux fixes (`7.21`), permanent 120 Hz glass/blur frame-pacing & `OomAdjuster` log-storm fix (`7.22–7.25`), native AOD pocket/hand-cover auto-off via `ltr569_ps` (`7.25`).
 
 </details>
 
