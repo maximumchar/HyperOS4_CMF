@@ -122,6 +122,46 @@ KEEP_RN=$(get_flag keep_rendernode 1)
 VK=$(get_flag sysui_vk 0)
 [ "$VK" = "1" ] && setprop persist.sys.vk.com.android.systemui 1 || setprop persist.sys.vk.com.android.systemui 0
 
+# Blur smoothness tuning (Option 1 + Option 5 fallback for Instagram Reels / heavy video)
+BLUR_LITE=$(get_flag blur_lite_fallback 0)
+BLUR_REELS=$(get_flag blur_reels_smooth 1)
+if [ "$BLUR_LITE" = "1" ]; then
+    setprop persist.sys.background_blur_interval 33
+    setprop persist.sys.background_blur_scale 0.33
+elif [ "$BLUR_REELS" = "1" ]; then
+    setprop persist.sys.background_blur_interval 16
+    setprop persist.sys.background_blur_scale 0.4
+else
+    setprop persist.sys.background_blur_interval 0
+    setprop persist.sys.background_blur_scale 0.5
+fi
+
+# Inbuilt iOS 27 Control Center plugin bind-mount (no root module required; credit: @kashis_cringey_stuffs)
+IOS27_CC=$(get_flag ios27_cc 1)
+IOS27_SRC="/system_ext/etc/hosfx/plugins/MIUISystemUIPlugin_iOS27.apk"
+CC_DST="/product/app/MIUISystemUIPlugin/MIUISystemUIPlugin.apk"
+CC_STATUS="STOCK"
+if [ "$IOS27_CC" = "1" ] && [ -f "$IOS27_SRC" ] && [ -f "$CC_DST" ]; then
+    if mount -o bind "$IOS27_SRC" "$CC_DST" 2>/dev/null; then
+        CC_STATUS="IOS27_BIND_OK"
+    else
+        CC_STATUS="IOS27_BIND_FAIL"
+    fi
+fi
+
+# Inbuilt HyperOS 4 Rust/Flutter Launcher Mod bind-mount (credit: @kashis_cringey_stuffs)
+RUST_HOME=$(get_flag rust_launcher 1)
+RUST_HOME_SRC="/system_ext/etc/hosfx/plugins/MiuiHome_Rust.apk"
+HOME_DST="/product/priv-app/MiuiHome/MiuiHome.apk"
+HOME_STATUS="STOCK"
+if [ "$RUST_HOME" = "1" ] && [ -f "$RUST_HOME_SRC" ] && [ -f "$HOME_DST" ]; then
+    if mount -o bind "$RUST_HOME_SRC" "$HOME_DST" 2>/dev/null; then
+        HOME_STATUS="RUST_BIND_OK"
+    else
+        HOME_STATUS="RUST_BIND_FAIL"
+    fi
+fi
+
 # --- 2. Flash-less dynamic Tetris.xml overrides via bind-mount ---
 XML_CHANGED=0
 check_xml_flag() {
@@ -189,5 +229,5 @@ if [ "$XML_CHANGED" = "1" ] && [ -f "$ORIG_XML" ]; then
     fi
 fi
 
-echo "APPLIED fail_count=$NEXT xml=$XML_STATUS blur=$BLUR bionic=$BIONIC tier=$TIER hdr=$HDR perf=$PERF keep_rn=$KEEP_RN vk=$VK" > "$LOG_FILE"
-log -t Hosfx "Applied v2 (attempt=$NEXT, xml=$XML_STATUS): blur=$BLUR bionic=$BIONIC tier=$TIER hdr=$HDR perf=$PERF keep_rn=$KEEP_RN vk=$VK"
+echo "APPLIED fail_count=$NEXT xml=$XML_STATUS cc=$CC_STATUS home=$HOME_STATUS blur=$BLUR reels=$BLUR_REELS lite=$BLUR_LITE bionic=$BIONIC tier=$TIER hdr=$HDR perf=$PERF keep_rn=$KEEP_RN vk=$VK" > "$LOG_FILE"
+log -t Hosfx "Applied v2 (attempt=$NEXT, xml=$XML_STATUS, cc=$CC_STATUS, home=$HOME_STATUS): blur=$BLUR reels=$BLUR_REELS lite=$BLUR_LITE bionic=$BIONIC tier=$TIER hdr=$HDR perf=$PERF keep_rn=$KEEP_RN vk=$VK"

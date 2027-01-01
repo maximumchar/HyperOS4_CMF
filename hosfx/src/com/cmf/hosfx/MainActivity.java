@@ -3,6 +3,7 @@ package com.cmf.hosfx;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ContentResolver;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -10,12 +11,16 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -32,15 +37,20 @@ import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class MainActivity extends Activity {
     private static final String TAG = "Hosfx";
     private static final String PROP_PREFIX = "persist.sys.hosfx.";
     private static final String PROP_SAFE_MODE = PROP_PREFIX + "safe_mode";
     private static final String ETC_FEATURES = "/system_ext/etc/hosfx/features.json";
+    private static final String TAB_ALL = "All";
 
     private static Method sGetProp;
     private static Method sSetProp;
@@ -58,7 +68,7 @@ public class MainActivity extends Activity {
     private static final class FeatureItem {
         final String id;
         final String mode; // "instant" | "reboot" | "xml"
-        final String setting; // e.g. "secure:material_style"
+        final String setting;
         final String onVal;
         final String offVal;
         final String category;
@@ -82,33 +92,64 @@ public class MainActivity extends Activity {
     }
 
     private final List<FeatureItem> mFeatures = new ArrayList<>();
+    private final List<String> mCategories = new ArrayList<>();
+    private final Map<String, TextView> mTabChips = new HashMap<>();
+    private final Set<String> mCollapsed = new HashSet<>();
+
+    private String mSelectedCategory = TAB_ALL;
+    private String mSearchQuery = "";
+
     private LinearLayout mPendingBanner;
     private LinearLayout mSafeBanner;
+    private LinearLayout mListContainer;
+    private LinearLayout mAudioCard;
     private Button mRebootBtn;
     private boolean mDirty = false;
     private boolean mSuppressToggle = false;
+
+    private int mBg, mCardBg, mDividerColor, mTextPrimary, mTextSecondary;
+    private int mSectionColor, mAccent, mAccentSoft, mWarnBg, mWarnText, mSecBtnBg, mSecBtnText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         loadFeatures();
+        initColors();
         buildUi();
+    }
+
+    private void initColors() {
+        mBg = getColor(R.color.hosfx_bg);
+        mCardBg = getColor(R.color.hosfx_card);
+        mDividerColor = getColor(R.color.hosfx_divider);
+        mTextPrimary = getColor(R.color.hosfx_text_primary);
+        mTextSecondary = getColor(R.color.hosfx_text_secondary);
+        mSectionColor = getColor(R.color.hosfx_section_title);
+        mAccent = getColor(R.color.hosfx_accent);
+        mAccentSoft = getColor(R.color.hosfx_accent_soft);
+        mWarnBg = getColor(R.color.hosfx_warn_bg);
+        mWarnText = getColor(R.color.hosfx_warn_text);
+        mSecBtnBg = getColor(R.color.hosfx_btn_secondary_bg);
+        mSecBtnText = getColor(R.color.hosfx_btn_secondary_text);
     }
 
     private void loadFeatures() {
         mFeatures.clear();
+        mCategories.clear();
         try {
             JSONObject root = new JSONObject(readFeaturesJson());
             JSONArray arr = root.getJSONArray("features");
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
+                String cat = o.optString("category", "General");
+                if (!mCategories.contains(cat)) mCategories.add(cat);
                 mFeatures.add(new FeatureItem(
                         o.getString("id"),
                         o.optString("mode", "reboot"),
                         o.optString("setting", ""),
                         o.optString("on", "1"),
                         o.optString("off", "0"),
-                        o.optString("category", "General"),
+                        cat,
                         o.getString("title"),
                         o.optString("summary", ""),
                         o.optInt("default", 0)
@@ -135,22 +176,9 @@ public class MainActivity extends Activity {
     }
 
     private void buildUi() {
-        final int bg = getColor(R.color.hosfx_bg);
-        final int cardBg = getColor(R.color.hosfx_card);
-        final int dividerColor = getColor(R.color.hosfx_divider);
-        final int textPrimary = getColor(R.color.hosfx_text_primary);
-        final int textSecondary = getColor(R.color.hosfx_text_secondary);
-        final int sectionColor = getColor(R.color.hosfx_section_title);
-        final int accent = getColor(R.color.hosfx_accent);
-        final int accentSoft = getColor(R.color.hosfx_accent_soft);
-        final int warnBg = getColor(R.color.hosfx_warn_bg);
-        final int warnText = getColor(R.color.hosfx_warn_text);
-        final int secBtnBg = getColor(R.color.hosfx_btn_secondary_bg);
-        final int secBtnText = getColor(R.color.hosfx_btn_secondary_text);
-
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(bg);
+        root.setBackgroundColor(mBg);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int top = insets.getInsets(WindowInsets.Type.systemBars()).top;
             int bottom = insets.getInsets(WindowInsets.Type.systemBars()).bottom;
@@ -158,41 +186,100 @@ public class MainActivity extends Activity {
             return insets;
         });
 
+        // Header + Search + Category Tabs (pinned nicely above scrollable content)
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(16), dp(14), dp(16), dp(8));
+
+        TextView title = new TextView(this);
+        title.setText("Hosfx Features");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTextColor(mTextPrimary);
+        title.setPadding(dp(4), 0, dp(4), dp(2));
+        header.addView(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText(mFeatures.size() + " toggles across " + mCategories.size() + " categories");
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        subtitle.setTextColor(mTextSecondary);
+        subtitle.setPadding(dp(4), 0, dp(4), dp(10));
+        header.addView(subtitle);
+
+        // Clean pill search bar
+        EditText search = new EditText(this);
+        search.setHint("Search features (e.g. blur, 120, aod, audio)...");
+        search.setHintTextColor(mTextSecondary);
+        search.setTextColor(mTextPrimary);
+        search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        search.setSingleLine(true);
+        search.setBackground(roundRect(mCardBg, dp(18)));
+        search.setPadding(dp(16), dp(10), dp(16), dp(10));
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                mSearchQuery = s != null ? s.toString().trim().toLowerCase(Locale.ROOT) : "";
+                renderList();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        slp.bottomMargin = dp(10);
+        header.addView(search, slp);
+
+        // Horizontal category pill strip
+        HorizontalScrollView chipScroll = new HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.setPadding(0, dp(2), 0, dp(2));
+
+        List<String> tabs = new ArrayList<>();
+        tabs.add(TAB_ALL);
+        tabs.addAll(mCategories);
+        mTabChips.clear();
+        for (final String tab : tabs) {
+            TextView chip = new TextView(this);
+            chip.setText(tab);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            chip.setPadding(dp(14), dp(7), dp(14), dp(7));
+            chip.setOnClickListener(v -> {
+                mSelectedCategory = tab;
+                updateTabStyles();
+                renderList();
+            });
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            clp.rightMargin = dp(8);
+            chipRow.addView(chip, clp);
+            mTabChips.put(tab, chip);
+        }
+        chipScroll.addView(chipRow);
+        header.addView(chipScroll);
+        root.addView(header);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16), dp(20), dp(16), dp(24));
-
-        TextView title = new TextView(this);
-        title.setText("Hosfx Features");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        title.setTextColor(textPrimary);
-        title.setPadding(dp(8), dp(4), dp(8), dp(4));
-        content.addView(title);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText(mFeatures.size() + " toggles · Instant, props & flash-less Tetris.xml overrides");
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        subtitle.setTextColor(textSecondary);
-        subtitle.setPadding(dp(8), 0, dp(8), dp(14));
-        content.addView(subtitle);
+        content.setPadding(dp(16), dp(6), dp(16), dp(24));
 
         // Safe-mode warning banner
-        mSafeBanner = makeCard(warnBg, dp(20));
+        mSafeBanner = makeCard(mWarnBg, dp(20));
         mSafeBanner.setPadding(dp(16), dp(14), dp(16), dp(14));
         TextView safeText = new TextView(this);
-        safeText.setText("Safe mode active: 3 incomplete boots detected. Heavy visual & XML overrides are paused.");
-        safeText.setTextColor(warnText);
+        safeText.setText("Safe mode active: incomplete boots detected. Heavy visual & XML overrides are paused.");
+        safeText.setTextColor(mWarnText);
         safeText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         mSafeBanner.addView(safeText);
         Button clearSafeBtn = new Button(this);
         clearSafeBtn.setText("Clear safe mode & re-apply next boot");
         clearSafeBtn.setAllCaps(false);
         clearSafeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        clearSafeBtn.setTextColor(warnText);
+        clearSafeBtn.setTextColor(mWarnText);
         clearSafeBtn.setBackground(roundRect(Color.TRANSPARENT, dp(12)));
         clearSafeBtn.setPadding(0, dp(8), 0, 0);
         clearSafeBtn.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
@@ -206,96 +293,66 @@ public class MainActivity extends Activity {
         mSafeBanner.addView(clearSafeBtn);
         LinearLayout.LayoutParams safeLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        safeLp.bottomMargin = dp(12);
+        safeLp.bottomMargin = dp(10);
         mSafeBanner.setVisibility("1".equals(readProp(PROP_SAFE_MODE, "0")) ? View.VISIBLE : View.GONE);
         content.addView(mSafeBanner, safeLp);
 
         // Pending reboot banner
-        mPendingBanner = makeCard(accentSoft, dp(18));
+        mPendingBanner = makeCard(mAccentSoft, dp(18));
         mPendingBanner.setPadding(dp(16), dp(12), dp(16), dp(12));
         TextView pendText = new TextView(this);
         pendText.setText("Reboot-only changes saved — tap \"Reboot to Apply\".");
-        pendText.setTextColor(accent);
+        pendText.setTextColor(mAccent);
         pendText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         pendText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         mPendingBanner.addView(pendText);
         LinearLayout.LayoutParams pendLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        pendLp.bottomMargin = dp(12);
+        pendLp.bottomMargin = dp(10);
         mPendingBanner.setVisibility(View.GONE);
         content.addView(mPendingBanner, pendLp);
 
         // Quick link to real Dirac DSP + 5-band Equalizer panel
-        LinearLayout audioCard = makeCard(cardBg, dp(22));
-        audioCard.setPadding(dp(18), dp(14), dp(18), dp(14));
-        audioCard.setOrientation(LinearLayout.HORIZONTAL);
-        audioCard.setGravity(Gravity.CENTER_VERTICAL);
+        mAudioCard = makeCard(mCardBg, dp(20));
+        mAudioCard.setPadding(dp(18), dp(14), dp(18), dp(14));
+        mAudioCard.setOrientation(LinearLayout.HORIZONTAL);
+        mAudioCard.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout audioCol = new LinearLayout(this);
         audioCol.setOrientation(LinearLayout.VERTICAL);
         TextView aTitle = new TextView(this);
         aTitle.setText("Sound Effects & Dirac DSP");
-        aTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        aTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
         aTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        aTitle.setTextColor(textPrimary);
+        aTitle.setTextColor(mTextPrimary);
         audioCol.addView(aTitle);
         TextView aSub = new TextView(this);
-        aSub.setText("Hardware Dirac (Music / Movie / Game / Speech), 5-band EQ & Bass Boost");
-        aSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        aSub.setTextColor(textSecondary);
+        aSub.setText("Hardware Dirac presets, 5-band EQ & Bass Boost");
+        aSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        aSub.setTextColor(mTextSecondary);
         audioCol.addView(aSub);
-        audioCard.addView(audioCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        mAudioCard.addView(audioCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView aArrow = new TextView(this);
         aArrow.setText("›");
         aArrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
-        aArrow.setTextColor(textSecondary);
+        aArrow.setTextColor(mTextSecondary);
         aArrow.setPadding(dp(8), 0, 0, 0);
-        audioCard.addView(aArrow);
-        audioCard.setOnClickListener(v -> {
-            startActivity(new android.content.Intent(this, AudioEffectsActivity.class));
-        });
+        mAudioCard.addView(aArrow);
+        mAudioCard.setOnClickListener(v -> startActivity(new Intent(this, AudioEffectsActivity.class)));
         LinearLayout.LayoutParams acLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         acLp.bottomMargin = dp(8);
-        content.addView(audioCard, acLp);
+        content.addView(mAudioCard, acLp);
 
-        Map<String, List<FeatureItem>> groups = new LinkedHashMap<>();
-        for (FeatureItem fi : mFeatures) {
-            groups.computeIfAbsent(fi.category, k -> new ArrayList<>()).add(fi);
-        }
-
-        for (Map.Entry<String, List<FeatureItem>> entry : groups.entrySet()) {
-            TextView sec = new TextView(this);
-            sec.setText(entry.getKey().toUpperCase());
-            sec.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            sec.setLetterSpacing(0.05f);
-            sec.setTextColor(sectionColor);
-            sec.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            sec.setPadding(dp(12), dp(14), dp(12), dp(8));
-            content.addView(sec);
-
-            LinearLayout card = makeCard(cardBg, dp(22));
-            List<FeatureItem> items = entry.getValue();
-            for (int i = 0; i < items.size(); i++) {
-                card.addView(buildFeatureRow(items.get(i), textPrimary, textSecondary, accent, dividerColor));
-                if (i < items.size() - 1) {
-                    View div = new View(this);
-                    div.setBackgroundColor(dividerColor);
-                    LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT, 1);
-                    dlp.leftMargin = dp(18);
-                    dlp.rightMargin = dp(18);
-                    card.addView(div, dlp);
-                }
-            }
-            content.addView(card, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        }
+        mListContainer = new LinearLayout(this);
+        mListContainer.setOrientation(LinearLayout.VERTICAL);
+        content.addView(mListContainer, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView foot = new TextView(this);
-        foot.setText("XML toggles bind-mount a generated /metadata/hosfx/Tetris.xml in post-fs-data (no reflash needed).\n3 incomplete boots trigger Safe Mode automatically.");
-        foot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        foot.setTextColor(textSecondary);
-        foot.setPadding(dp(12), dp(18), dp(12), dp(8));
+        foot.setText("INSTANT applies right away · REBOOT / XML apply on next boot via /metadata/hosfx/Tetris.xml.\nTap any section header to collapse/expand it.");
+        foot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        foot.setTextColor(mTextSecondary);
+        foot.setPadding(dp(8), dp(16), dp(8), dp(8));
         foot.setLineSpacing(dp(2), 1.0f);
         content.addView(foot);
 
@@ -303,60 +360,181 @@ public class MainActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        // Bottom action bar
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setPadding(dp(16), dp(12), dp(16), dp(16));
-        bar.setBackgroundColor(bg);
+        bar.setPadding(dp(16), dp(10), dp(16), dp(14));
+        bar.setBackgroundColor(mBg);
 
         Button resetBtn = new Button(this);
         resetBtn.setText("Defaults");
         resetBtn.setAllCaps(false);
         resetBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        resetBtn.setTextColor(secBtnText);
-        resetBtn.setBackground(roundRect(secBtnBg, dp(24)));
+        resetBtn.setTextColor(mSecBtnText);
+        resetBtn.setBackground(roundRect(mSecBtnBg, dp(24)));
         resetBtn.setStateListAnimator(null);
         resetBtn.setOnClickListener(v -> resetDefaults());
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, dp(46), 1f);
         rlp.rightMargin = dp(10);
         bar.addView(resetBtn, rlp);
 
         mRebootBtn = new Button(this);
-        mRebootBtn.setText("Reboot");
+        mRebootBtn.setText(mDirty ? "Reboot to Apply" : "Reboot");
         mRebootBtn.setAllCaps(false);
         mRebootBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         mRebootBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         mRebootBtn.setTextColor(Color.WHITE);
-        mRebootBtn.setBackground(roundRect(accent, dp(24)));
+        mRebootBtn.setBackground(roundRect(mAccent, dp(24)));
         mRebootBtn.setStateListAnimator(null);
         mRebootBtn.setOnClickListener(v -> confirmReboot());
-        bar.addView(mRebootBtn, new LinearLayout.LayoutParams(0, dp(48), 1.6f));
+        bar.addView(mRebootBtn, new LinearLayout.LayoutParams(0, dp(46), 1.6f));
 
         root.addView(bar);
         setContentView(root);
+
+        // Start with only the first 2 categories expanded on "All" so the screen isn't a wall of toggles
+        for (int i = 2; i < mCategories.size(); i++) {
+            mCollapsed.add(mCategories.get(i));
+        }
+        updateTabStyles();
+        renderList();
     }
 
-    private LinearLayout buildFeatureRow(FeatureItem fi, int textPrimary, int textSecondary, int accent, int offTrack) {
+    private void updateTabStyles() {
+        for (Map.Entry<String, TextView> e : mTabChips.entrySet()) {
+            boolean sel = e.getKey().equals(mSelectedCategory);
+            TextView tv = e.getValue();
+            tv.setBackground(roundRect(sel ? mAccent : mCardBg, dp(16)));
+            tv.setTextColor(sel ? Color.WHITE : mTextSecondary);
+        }
+    }
+
+    private void renderList() {
+        if (mListContainer == null) return;
+        mListContainer.removeAllViews();
+
+        boolean filtering = !mSearchQuery.isEmpty();
+        boolean showAudioCard = (!filtering && (TAB_ALL.equals(mSelectedCategory) || "Audio & BT".equals(mSelectedCategory)))
+                || (filtering && ("sound audio dirac eq equalizer bass".contains(mSearchQuery)
+                        || "sound effects & dirac dsp".contains(mSearchQuery)));
+        if (mAudioCard != null) mAudioCard.setVisibility(showAudioCard ? View.VISIBLE : View.GONE);
+
+        Map<String, List<FeatureItem>> groups = new LinkedHashMap<>();
+        for (FeatureItem fi : mFeatures) {
+            if (!TAB_ALL.equals(mSelectedCategory) && !fi.category.equals(mSelectedCategory)) continue;
+            if (filtering) {
+                String hay = (fi.title + " " + fi.summary + " " + fi.category + " " + fi.mode).toLowerCase(Locale.ROOT);
+                if (!hay.contains(mSearchQuery)) continue;
+            }
+            groups.computeIfAbsent(fi.category, k -> new ArrayList<>()).add(fi);
+        }
+
+        if (groups.isEmpty() && !showAudioCard) {
+            TextView empty = new TextView(this);
+            empty.setText("No matching features for \"" + mSearchQuery + "\"");
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            empty.setTextColor(mTextSecondary);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(16), dp(36), dp(16), dp(36));
+            mListContainer.addView(empty);
+            return;
+        }
+
+        boolean singleTab = !TAB_ALL.equals(mSelectedCategory);
+        for (Map.Entry<String, List<FeatureItem>> entry : groups.entrySet()) {
+            final String cat = entry.getKey();
+            List<FeatureItem> items = entry.getValue();
+            boolean isCollapsed = !filtering && !singleTab && mCollapsed.contains(cat);
+
+            LinearLayout secRow = new LinearLayout(this);
+            secRow.setOrientation(LinearLayout.HORIZONTAL);
+            secRow.setGravity(Gravity.CENTER_VERTICAL);
+            secRow.setPadding(dp(10), dp(14), dp(10), dp(7));
+
+            TextView sec = new TextView(this);
+            sec.setText(cat.toUpperCase(Locale.ROOT) + "  ·  " + items.size());
+            sec.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            sec.setLetterSpacing(0.05f);
+            sec.setTextColor(mSectionColor);
+            sec.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            secRow.addView(sec, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            if (!filtering && !singleTab) {
+                TextView chev = new TextView(this);
+                chev.setText(isCollapsed ? "▸ Show" : "▾ Hide");
+                chev.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                chev.setTextColor(mTextSecondary);
+                secRow.addView(chev);
+                secRow.setOnClickListener(v -> {
+                    if (mCollapsed.contains(cat)) mCollapsed.remove(cat);
+                    else mCollapsed.add(cat);
+                    renderList();
+                });
+            }
+            mListContainer.addView(secRow);
+
+            if (isCollapsed) continue;
+
+            LinearLayout card = makeCard(mCardBg, dp(20));
+            for (int i = 0; i < items.size(); i++) {
+                card.addView(buildFeatureRow(items.get(i)));
+                if (i < items.size() - 1) {
+                    View div = new View(this);
+                    div.setBackgroundColor(mDividerColor);
+                    LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                    dlp.leftMargin = dp(18);
+                    dlp.rightMargin = dp(18);
+                    card.addView(div, dlp);
+                }
+            }
+            mListContainer.addView(card, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+    }
+
+    private LinearLayout buildFeatureRow(FeatureItem fi) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(18), dp(13), dp(16), dp(13));
+        row.setPadding(dp(18), dp(12), dp(16), dp(12));
 
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tlp.rightMargin = dp(12);
 
+        LinearLayout titleLine = new LinearLayout(this);
+        titleLine.setOrientation(LinearLayout.HORIZONTAL);
+        titleLine.setGravity(Gravity.CENTER_VERTICAL);
+
         TextView tvTitle = new TextView(this);
         tvTitle.setText(fi.title);
-        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tvTitle.setTextColor(textPrimary);
-        texts.addView(tvTitle);
+        tvTitle.setTextColor(mTextPrimary);
+        titleLine.addView(tvTitle, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView badge = new TextView(this);
+        boolean isInst = "instant".equals(fi.mode);
+        badge.setText(isInst ? "INSTANT" : ("xml".equals(fi.mode) ? "XML" : "REBOOT"));
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
+        badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        badge.setTextColor(isInst ? mAccent : mTextSecondary);
+        badge.setBackground(roundRect(isInst ? mAccentSoft : mDividerColor, dp(6)));
+        badge.setPadding(dp(5), dp(1), dp(5), dp(1));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        blp.leftMargin = dp(7);
+        titleLine.addView(badge, blp);
+
+        texts.addView(titleLine);
 
         TextView tvSub = new TextView(this);
         tvSub.setText(fi.summary);
         tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        tvSub.setTextColor(textSecondary);
+        tvSub.setTextColor(mTextSecondary);
         tvSub.setPadding(0, dp(2), 0, 0);
         texts.addView(tvSub);
 
@@ -366,7 +544,7 @@ public class MainActivity extends Activity {
         sw.setChecked(readFeatureState(fi));
         ColorStateList trackTint = new ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
-                new int[]{accent, offTrack}
+                new int[]{mAccent, mDividerColor}
         );
         ColorStateList thumbTint = new ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
@@ -399,7 +577,7 @@ public class MainActivity extends Activity {
         if ("instant".equals(fi.mode)) {
             String v = readSetting(fi.setting);
             if (v == null || v.isEmpty()) return fi.defaultVal == 1;
-            return fi.onVal.equals(v) || (isNumericEqual(fi.onVal, v));
+            return fi.onVal.equals(v) || isNumericEqual(fi.onVal, v);
         }
         return "1".equals(readProp(PROP_PREFIX + fi.id, String.valueOf(fi.defaultVal)));
     }

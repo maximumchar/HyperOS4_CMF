@@ -153,6 +153,9 @@ Logical total: **`6.648 GiB` / `8.996 GiB`** (`nothing_dynamic_partitions_a`, `2
 ## Docs & Source
 [`CHANGELOG.md`](./CHANGELOG.md) · [`hyperos4_cmf_phone1_port_brief-v4.md`](./hyperos4_cmf_phone1_port_brief-v4.md) · [`guidetofix.md`](./guidetofix.md) · [`unhidden_settings.md`](./unhidden_settings.md) · [`hosfx/`](./hosfx/)
 
-## Contributors
+## Credits & Contributors
 - **[@maximumchar](https://github.com/maximumchar)** — Project owner, device testing, logs, and direction.
-- **Antigravity (Google DeepMind)** — Binary porting, smali/framework patching, SELinux audits, `Hosfx` development, build automation, and documentation.
+- **Kashi (`@kashis_cringey_stuffs`)** — Original author of **`iOS27_plugin_mod_v1.2`** (and `ColorOS_plugin_mod_V4.1`) Control Center plugin mods AND **`HyperOS 4 Launcher Mod (Rust/Flutter)` `v1.6`** (`MiuiHome.apk` + `HyperLauncherExt`), integrated & patched for HyperOS 4 / Android 17 (`CMF Phone 1`).
+- **Antigravity (Google DeepMind)** — Binary porting, smali/framework patching, SELinux audits, `Hosfx` (`v3`) development, `iOS27` plugin fixes & UI unification (`v1`–`v21`), build automation, and documentation.
+
+> **Latest ROM build — Gate 7.26 (flashed & verified):** Bundles **Kashi's `iOS27` Control Center plugin (`v21`)**, **`HyperOS 4 Rust Launcher` `v1.6`**, **App Vault**, and **Screen Recorder** cleanly re-signed with `cmf_port2.p12` (allowlisted in `services.jar` + `miui-services.jar`, zero `DisableApkVerification` needed), plus redesigned categorized **`Hosfx v3`**.

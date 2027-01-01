@@ -1,0 +1,6 @@
+id=hosfx_rs_governor
+name=Hosfx Rust Governor (hosfx-rs)
+version=v0.1.0
+versionCode=1
+author=HyperOS4_CMF
+description=Static Rust hosfx-rs binary (apply/watchdog/governor/status). Automatically switches Classic vs Soft Light Glass and 60/120Hz based on battery & thermals with zero idle forks. Override with: setprop persist.sys.hosfx.gov_mode [auto|off|flagship|balanced|saver]

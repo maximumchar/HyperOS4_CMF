@@ -1,0 +1,12 @@
+[package]
+name = "hosfx-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Native Rust replacement for Hosfx boot scripts plus adaptive Glass/FPS governor"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
